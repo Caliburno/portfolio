@@ -534,13 +534,112 @@
       .contact-links { gap: 1rem; }
     }
 
+    /* ─── Intro & Constellation Canvas ────────────────────── */
+    #constellation-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: transparent;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.9s ease;
+    }
+    #intro-overlay.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .enter-btn {
+      pointer-events: auto;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.9rem 2.5rem;
+      background: rgba(10, 10, 26, 0.75);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.25), inset 0 0 15px rgba(0, 229, 255, 0.15);
+      transition: all 0.3s ease;
+      animation: enterPulse 2.5s infinite alternate ease-in-out;
+    }
+    .enter-btn:hover {
+      background: rgba(0, 229, 255, 0.15);
+      box-shadow: 0 0 35px rgba(0, 229, 255, 0.6), inset 0 0 25px rgba(0, 229, 255, 0.3);
+      transform: scale(1.05);
+      color: #ffffff;
+    }
+    .enter-sparkle {
+      font-size: 0.9rem;
+      color: var(--cyan);
+      text-shadow: var(--glow);
+    }
+    @keyframes enterPulse {
+      0% { box-shadow: 0 0 15px rgba(0, 229, 255, 0.2), inset 0 0 10px rgba(0, 229, 255, 0.1); }
+      100% { box-shadow: 0 0 30px rgba(0, 229, 255, 0.5), inset 0 0 20px rgba(0, 229, 255, 0.25); }
+    }
+
+    /* ─── Scroll Reveal Animations ───────────────────────────── */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.9s cubic-bezier(0.25, 1, 0.5, 1), transform 0.9s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    body.intro-active main,
+    body.intro-active nav,
+    body.intro-active footer {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body:not(.intro-active) main,
+    body:not(.intro-active) nav,
+    body:not(.intro-active) footer {
+      opacity: 1;
+      transition: opacity 1s ease;
+    }
+
     /* ─── Reduced motion ─────────────────────────────────────── */
     @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
+      * { transition: none !important; animation: none !important; }
+      body.intro-active main, body.intro-active nav, body.intro-active footer { opacity: 1 !important; pointer-events: auto !important; }
+      #intro-overlay { display: none !important; }
     }
   </style>
-</head>
-<body>
+<body class="intro-active">
+
+  <!-- CONSTELLATION CANVAS & INTRO OVERLAY -->
+  <canvas id="constellation-canvas"></canvas>
+  <div id="intro-overlay">
+    <button id="enter-btn" class="enter-btn" type="button" aria-label="Enter site">
+      <span class="enter-sparkle">✦</span>
+      <span data-i18n="intro.enter">ENTER</span>
+      <span class="enter-sparkle">✦</span>
+    </button>
+  </div>
 
   <!-- NAV -->
   <nav aria-label="Main navigation">
@@ -816,6 +915,7 @@
     // ─── Translations ──────────────────────────────────────────
     const translations = {
       en: {
+        "intro.enter": "ENTER",
         "nav.about": "About",
         "nav.skills": "Skills",
         "nav.projects": "Projects",
@@ -855,6 +955,7 @@
         "footer": "© 2026 Caliburno · Built with vanilla HTML/CSS · Hosted on GitHub Pages"
       },
       es: {
+        "intro.enter": "INGRESAR",
         "nav.about": "Sobre mí",
         "nav.skills": "Tecnologías",
         "nav.projects": "Proyectos",
@@ -904,14 +1005,13 @@
         if (dict[key] !== undefined) el.innerHTML = dict[key];
       });
       document.documentElement.lang = lang;
-      // The button shows the language you can switch TO
       const toggle = document.getElementById('lang-toggle');
       toggle.textContent = lang === 'en' ? 'ES' : 'EN';
       toggle.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
       try { localStorage.setItem('lang', lang); } catch (e) {}
     }
 
-    // ─── Decide the initial language ───────────────────────────
+    // ─── Decide initial language ───────────────────────────────
     function initLanguage() {
       let lang;
       try { lang = localStorage.getItem('lang'); } catch (e) {}
@@ -921,13 +1021,13 @@
       applyLanguage(lang);
     }
 
-    // ─── Wire up the toggle ────────────────────────────────────
+    // ─── Wire up toggle ────────────────────────────────────────
     document.getElementById('lang-toggle').addEventListener('click', function () {
       const current = document.documentElement.lang === 'es' ? 'es' : 'en';
       applyLanguage(current === 'en' ? 'es' : 'en');
     });
 
-    // ─── Mobile menu (hamburger) ───────────────────────────────
+    // ─── Mobile menu ───────────────────────────────────────────
     const navToggle = document.getElementById('nav-toggle');
     const navLinks = document.getElementById('nav-links');
     function closeMenu() {
@@ -940,13 +1040,292 @@
       navToggle.classList.toggle('open', isOpen);
       navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
-    // Close the menu after tapping any link
     navLinks.querySelectorAll('a').forEach(function (link) {
       link.addEventListener('click', closeMenu);
     });
 
     initLanguage();
-  </script>
 
+    // ─── CONSTELLATION ANIMATION & CANVAS ENGINE ───────────────
+    const canvas = document.getElementById('constellation-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    // Exact Asymmetrical Low-Poly Vector Model matching logo.png and sword.jpg
+    const logoNodesNorm = [
+      // ─── 1. POMMEL (Faceted Diamond) ───────────────────────────
+      {x: 0, y: -0.73},       // 0: Pommel Top Tip
+      {x: -0.04, y: -0.66},   // 1: Pommel Left Corner
+      {x: 0, y: -0.66},       // 2: Pommel Center Node
+      {x: 0.04, y: -0.66},    // 3: Pommel Right Corner
+      {x: 0, y: -0.59},       // 4: Pommel Bottom Tip / Handle Top
+
+      // ─── 2. HANDLE / GRIP (Slanted Single Slashes) ─────────────
+      {x: -0.024, y: -0.59},  // 5: H0_L
+      {x: 0.024, y: -0.59},   // 6: H0_R
+      {x: -0.026, y: -0.55},  // 7: H1_L
+      {x: 0.026, y: -0.55},   // 8: H1_R
+      {x: -0.028, y: -0.50},  // 9: H2_L
+      {x: 0.028, y: -0.50},   // 10: H2_R
+      {x: -0.030, y: -0.45},  // 11: H3_L
+      {x: 0.030, y: -0.45},   // 12: H3_R
+
+      // ─── 3. CROSSGUARD (Downward Hooked Wings & Center Diamond)
+      {x: -0.12, y: -0.44},   // 13: Guard Top Left Curve
+      {x: 0.12, y: -0.44},    // 14: Guard Top Right Curve
+      {x: -0.20, y: -0.43},   // 15: Guard Top Left Elbow
+      {x: 0.20, y: -0.43},    // 16: Guard Top Right Elbow
+      {x: -0.26, y: -0.36},   // 17: Guard Left Downward Tip (POINTING DOWN!)
+      {x: 0.26, y: -0.36},    // 18: Guard Right Downward Tip (POINTING DOWN!)
+      {x: -0.14, y: -0.38},   // 19: Guard Bottom Left Inner
+      {x: 0.14, y: -0.38},    // 20: Guard Bottom Right Inner
+      {x: 0, y: -0.44},       // 21: Guard Diamond Top
+      {x: -0.05, y: -0.39},   // 22: Guard Diamond Left
+      {x: 0, y: -0.39},       // 23: Guard Diamond Center
+      {x: 0.05, y: -0.39},    // 24: Guard Diamond Right
+      {x: 0, y: -0.34},       // 25: Guard Diamond Bottom / Blade Top
+
+      // ─── 4. BLADE (Flared Ricasso Shoulders & Ridge) ───────────
+      {x: -0.08, y: -0.34},   // 26: Blade Left Shoulder
+      {x: 0.08, y: -0.34},    // 27: Blade Right Shoulder
+      {x: -0.075, y: -0.22},  // 28: Blade Left Mid-1
+      {x: 0, y: -0.22},       // 29: Blade Center Mid-1
+      {x: 0.075, y: -0.22},   // 30: Blade Right Mid-1
+      {x: -0.07, y: -0.08},   // 31: Blade Left Mid-2
+      {x: 0, y: -0.08},       // 32: Blade Center Mid-2
+      {x: 0.07, y: -0.08},    // 33: Blade Right Mid-2
+      {x: -0.065, y: 0.06},   // 34: Blade Left Entry
+      {x: 0, y: 0.06},        // 35: Blade Center Entry
+      {x: 0.065, y: 0.04},    // 36: Blade Right Entry (at High Stone Peak)
+
+      // ─── 5. ASYMMETRICAL STEPPED STONE ("ESCALONADA") ─────────
+      // Left Stepped Outline
+      {x: -0.20, y: 0.14},    // 37: Left Step 1 Top
+      {x: -0.26, y: 0.14},    // 38: Left Step 1 Ledge Corner
+      {x: -0.28, y: 0.22},    // 39: Left Step 2 Drop Node
+      {x: -0.38, y: 0.24},    // 40: Left Step 2 Ledge Corner
+      {x: -0.52, y: 0.40},    // 41: Left Base Corner
+      // Left Internal Facets
+      {x: -0.36, y: 0.33},    // 42: Left Int Lower
+      {x: -0.22, y: 0.27},    // 43: Left Int Mid
+      {x: -0.12, y: 0.24},    // 44: Left Int Upper
+
+      // Right Stepped Outline & HIGH Peak
+      {x: 0.18, y: 0.04},     // 45: Right High Peak (Hugs Blade)
+      {x: 0.28, y: 0.11},     // 46: Right Step 1 Drop Node
+      {x: 0.36, y: 0.12},     // 47: Right Step 1 Ledge Corner
+      {x: 0.44, y: 0.24},     // 48: Right Step 2 Drop Node
+      {x: 0.52, y: 0.40},     // 49: Right Base Corner
+      // Right Internal Facets
+      {x: 0.36, y: 0.32},     // 50: Right Int Lower
+      {x: 0.26, y: 0.20},     // 51: Right Int Mid-Outer
+      {x: 0.16, y: 0.23},     // 52: Right Int Mid-Inner
+      {x: 0.10, y: 0.14},     // 53: Right Int Upper
+
+      // Stone Center & Base Nodes
+      {x: -0.18, y: 0.40},    // 54: Base Left-Mid
+      {x: 0, y: 0.40},        // 55: Base Center
+      {x: 0.18, y: 0.40},     // 56: Base Right-Mid
+      {x: -0.05, y: 0.32},    // 57: Center Low-Left Node
+      {x: 0.05, y: 0.32},     // 58: Center Low-Right Node
+      {x: 0, y: 0.22},        // 59: Center Blade Tip in Stone
+      {x: -0.58, y: 0.40},   // 60: Horizontal Baseline Far Left
+      {x: 0.58, y: 0.40}      // 61: Horizontal Baseline Far Right
+    ];
+
+    const logoEdges = [
+      // Pommel
+      [0, 1], [1, 4], [4, 3], [3, 0], [0, 2], [2, 4], [1, 2], [2, 3],
+
+      // Handle Slants
+      [4, 5], [4, 6], [5, 7], [6, 8], [7, 9], [8, 10], [9, 11], [10, 12], [11, 13], [12, 14],
+      [5, 8], [7, 10], [9, 12],
+
+      // Guard (Downward Hooked Wings!)
+      [21, 13], [13, 15], [15, 17], [17, 19], [19, 25], [25, 20], [20, 18], [18, 16], [16, 14], [14, 21],
+      [21, 22], [22, 23], [23, 24], [24, 21], [22, 25], [24, 25],
+      [13, 22], [14, 24], [17, 22], [18, 24], [19, 22], [20, 24],
+
+      // Blade Shoulders & Central Ridge
+      [25, 26], [25, 27], [26, 28], [27, 30], [28, 31], [30, 33], [31, 34], [33, 36],
+      [25, 29], [29, 32], [32, 35], [35, 59],
+      [26, 29], [27, 29], [28, 29], [30, 29], [28, 32], [30, 32], [31, 32], [33, 32], [31, 35], [33, 35], [34, 35], [36, 35],
+
+      // Stepped Left Stone Outline ("Escalonada")
+      [34, 37], [37, 38], [38, 39], [39, 40], [40, 41], [41, 54], [54, 55],
+      // Stepped Left Stone Facets
+      [37, 44], [44, 38], [38, 43], [43, 39], [39, 42], [42, 41], [44, 32], [43, 57], [42, 54],
+
+      // Stepped Right Stone Outline & High Peak
+      [36, 45], [45, 46], [46, 47], [47, 48], [48, 49], [49, 56], [56, 55],
+      // Stepped Right Stone Facets
+      [45, 53], [53, 46], [46, 52], [52, 47], [47, 51], [51, 48], [48, 50], [50, 49],
+      [53, 35], [52, 58], [50, 56],
+
+      // Stone Center Facets & Baseline
+      [35, 59], [59, 57], [59, 58], [57, 55], [58, 55], [57, 54], [58, 56],
+      [60, 41], [49, 61], [60, 61]
+    ];
+
+    let targetCoords = [];
+    function updateTargetCoords() {
+      const scale = Math.min(width, height) * 0.42;
+      const centerX = width / 2;
+      const centerY = height / 2 - 10;
+      targetCoords = logoNodesNorm.map(node => ({
+        x: centerX + node.x * scale,
+        y: centerY + node.y * scale
+      }));
+    }
+    updateTargetCoords();
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      updateTargetCoords();
+    });
+
+    const numParticles = 220;
+    const particles = [];
+
+    for (let i = 0; i < numParticles; i++) {
+      const assigned = i < logoNodesNorm.length ? i : null;
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        startX: 0,
+        startY: 0,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        size: Math.random() * 1.8 + 1,
+        alpha: Math.random() * 0.7 + 0.3,
+        twinkleSpeed: Math.random() * 0.02 + 0.005,
+        assignedNode: assigned
+      });
+    }
+
+    let animState = 'idle'; // 'idle', 'aligning', 'completed'
+    let alignStartTime = 0;
+    const ALIGN_DURATION = 1800;
+
+    function animate(now) {
+      ctx.clearRect(0, 0, width, height);
+
+      let progress = 0;
+      if (animState === 'aligning') {
+        progress = Math.min(1, (now - alignStartTime) / ALIGN_DURATION);
+      } else if (animState === 'completed') {
+        progress = 1;
+      }
+
+      const ease = 1 - Math.pow(1 - progress, 3);
+
+      // Draw constellation lines
+      if (progress > 0.15) {
+        const lineAlpha = Math.min(1, (progress - 0.15) / 0.85);
+        ctx.lineWidth = 1.2;
+
+        for (let edge of logoEdges) {
+          const pA = particles[edge[0]];
+          const pB = particles[edge[1]];
+          if (!pA || !pB) continue;
+
+          ctx.strokeStyle = `rgba(0, 229, 255, ${lineAlpha * 0.75})`;
+          ctx.shadowColor = '#00e5ff';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      // Render & update particles
+      for (let p of particles) {
+        if (animState === 'idle') {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = width;
+          if (p.x > width) p.x = 0;
+          if (p.y < 0) p.y = height;
+          if (p.y > height) p.y = 0;
+        } else {
+          const target = p.assignedNode !== null ? targetCoords[p.assignedNode] : null;
+          if (target) {
+            p.x = p.startX + (target.x - p.startX) * ease;
+            p.y = p.startY + (target.y - p.startY) * ease;
+          } else {
+            p.x += p.vx;
+            p.y += p.vy;
+          }
+        }
+
+        p.alpha += Math.sin(now * p.twinkleSpeed) * 0.01;
+        p.alpha = Math.max(0.2, Math.min(1, p.alpha));
+
+        ctx.fillStyle = p.assignedNode !== null && progress > 0.3
+          ? `rgba(0, 229, 255, ${p.alpha})`
+          : `rgba(255, 255, 255, ${p.alpha})`;
+
+        if (p.assignedNode !== null && progress > 0.5) {
+          ctx.shadowColor = '#00e5ff';
+          ctx.shadowBlur = 10;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      if (animState === 'aligning' && progress >= 1) {
+        animState = 'completed';
+        setTimeout(revealSite, 300);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function startEnterSequence() {
+      if (animState !== 'idle') return;
+      animState = 'aligning';
+      alignStartTime = performance.now();
+      for (let p of particles) {
+        p.startX = p.x;
+        p.startY = p.y;
+      }
+      const overlay = document.getElementById('intro-overlay');
+      if (overlay) overlay.classList.add('fade-out');
+    }
+
+    function revealSite() {
+      document.body.classList.remove('intro-active');
+      initScrollObserver();
+    }
+
+    function initScrollObserver() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('section').forEach(sec => {
+        sec.classList.add('reveal-section');
+        observer.observe(sec);
+      });
+    }
+
+    const enterBtn = document.getElementById('enter-btn');
+    if (enterBtn) {
+      enterBtn.addEventListener('click', startEnterSequence);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
 </body>
 </html>
